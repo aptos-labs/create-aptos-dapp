@@ -1,5 +1,5 @@
 import type prompts from "prompts";
-import { TemplateFramework, TemplateNetwork, TemplateProjectType } from "./utils/constants";
+import { TemplateFramework, TemplateNetwork, TemplateProjectType } from "./utils/constants.js";
 
 export type Result = prompts.Answers<
   "projectName" | "projectType" | "template" | "network" | "useSurf" | "useApiKey" | "apiKey"

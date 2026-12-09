@@ -1,5 +1,5 @@
 import { exec } from "child_process";
-import { Context } from "./context";
+import { Context } from "./context.js";
 
 /**
  * Install npm dependencies for the user project

@@ -1,4 +1,4 @@
-import { EphemeralKeyPair } from "@aptos-labs/ts-sdk";
+import { EphemeralKeyPair } from "@aptos-labs/ts-sdk/keyless";
 
 /**
  * Stored ephemeral key pairs in localStorage (nonce -> ephemeralKeyPair)

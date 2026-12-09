@@ -1,13 +1,13 @@
 import { FA_ADDRESS } from "@/constants";
 import { aptosClient } from "@/utils/aptosClient";
 
-export interface TokenDataResponse {
+export type TokenDataResponse = {
   decimals: number;
   icon_url: string;
   name: string;
   project_uri: string;
   symbol: string;
-}
+};
 
 export const getTokenData = async (): Promise<TokenDataResponse | null> => {
   try {

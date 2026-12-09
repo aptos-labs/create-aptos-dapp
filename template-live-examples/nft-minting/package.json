@@ -17,8 +17,8 @@
     "fmt": "biome format --write ."
   },
   "dependencies": {
-    "@aptos-labs/ts-sdk": "6.3.1",
-    "@aptos-labs/wallet-adapter-react": "4.1.5",
+    "@aptos-labs/ts-sdk": "8.0.1",
+    "@aptos-labs/wallet-adapter-react": "10.0.1",
     "@irys/sdk": "0.2.11",
     "@radix-ui/react-accordion": "1.3.1",
     "@radix-ui/react-alert-dialog": "1.2.1",
@@ -46,6 +46,7 @@
     "tailwindcss-animate": "1.0.7"
   },
   "devDependencies": {
+    "@aptos-labs/aptos-cli": "3.0.1",
     "@biomejs/biome": "2.6.2",
     "@types/node": "20.19.43",
     "@types/react": "18.3.31",
