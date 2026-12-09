@@ -34,7 +34,7 @@
   ],
   "type": "module",
   "dependencies": {
-    "@aptos-labs/ts-sdk": "6.3.1",
+    "@aptos-labs/ts-sdk": "8.0.1",
     "commander": "12.1.0",
     "kolorist": "1.8.0",
     "ora": "8.2.0",
@@ -45,9 +45,6 @@
     "@biomejs/biome": "2.6.2",
     "@types/node": "20.19.43",
     "gh-pages": "6.3.0"
-  },
-  "overrides": {
-    "@noble/curves": "1.9.7"
   },
   "repository": {
     "type": "git",

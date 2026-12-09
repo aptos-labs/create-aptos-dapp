@@ -1,6 +1,6 @@
 "use client";
 
-import { EphemeralKeyPair } from "@aptos-labs/ts-sdk";
+import { EphemeralKeyPair } from "@aptos-labs/ts-sdk/keyless";
 import { jwtDecode } from "jwt-decode";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";

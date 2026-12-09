@@ -1,6 +1,6 @@
 // External packages
 import { useRef, useState } from "react";
-import { isAptosConnectWallet, useWallet } from "@aptos-labs/wallet-adapter-react";
+import { isPetraWebWallet, useWallet } from "@aptos-labs/wallet-adapter-react";
 import { Link, useNavigate } from "react-router-dom";
 // Internal utils
 import { aptosClient } from "@/utils/aptosClient";
@@ -143,7 +143,7 @@ export function CreateCollection() {
             </WarningAlert>
           )}
 
-          {wallet && isAptosConnectWallet(wallet) && (
+          {wallet && isPetraWebWallet(wallet) && (
             <WarningAlert title="Wallet not supported">
               Google account is not supported when creating a NFT collection. Please use a different wallet.
             </WarningAlert>
@@ -172,7 +172,7 @@ export function CreateCollection() {
                   className="hidden"
                   ref={inputRef}
                   id="upload"
-                  disabled={isUploading || !account || !wallet || isAptosConnectWallet(wallet)}
+                  disabled={isUploading || !account || !wallet || isPetraWebWallet(wallet)}
                   webkitdirectory="true"
                   multiple
                   type="file"

@@ -4,6 +4,9 @@ All notable changes to the create-aptos-dapp tool will be captured in this file.
 
 # Unreleased
 
+- Bump `@aptos-labs/ts-sdk` to `8.0.1`, `@aptos-labs/wallet-adapter-react` to `10.0.1`, and `@aptos-labs/wallet-adapter-ant-design` to `7.0.1` across the CLI, templates, and examples
+- Migrate CLI move scripts to `@aptos-labs/ts-sdk/cli` with `@aptos-labs/aptos-cli`, keyless imports to `@aptos-labs/ts-sdk/keyless`, and wallet selectors from AptosConnect to Petra Web APIs
+
 # 0.4.0 (2026-10-05)
 
 - Bump `@aptos-labs/ts-sdk` to `6.3.1` and TypeScript to `5.9.3` across the CLI and templates

@@ -1,5 +1,5 @@
 import { Ed25519Account } from "@aptos-labs/ts-sdk";
-import { Selections } from "../types";
+import { Selections } from "../types.js";
 import {
   MODULE_PUBLISHER_ACCOUNT_PRIVATE_KEY_DESCRIPTION,
   TemplateFramework,
