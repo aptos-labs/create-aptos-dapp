@@ -115,8 +115,8 @@ jobs:
       - name: Setup safe-chain (supply-chain guard)
         uses: aptos-labs/actions/aikidosec-safe-chain@a96c7e9f20f4d58fb2f04479598680f6c5abe325 # main
 
-      - name: Allow first-party @aptos-labs/* through safe-chain age gate
-        run: echo "SAFE_CHAIN_MINIMUM_PACKAGE_AGE_EXCLUSIONS=@aptos-labs/*" >> "$GITHUB_ENV"
+      - name: Allow first-party @aptos-labs/* and @petra-app/* through safe-chain age gate
+        run: echo "SAFE_CHAIN_MINIMUM_PACKAGE_AGE_EXCLUSIONS=@aptos-labs/*,@petra-app/*" >> "$GITHUB_ENV"
 
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint
