@@ -1,0 +1,228 @@
+name: Publish to npm
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: publish-${{ github.event.release.tag_name || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build, verify, and pack
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      dist_tag: ${{ steps.validate.outputs.dist_tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Validate release ref, main ancestry, and version
+        id: validate
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          REF: ${{ github.ref }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+
+          PKG_VERSION="$(node -p 'require("./package.json").version')"
+          if ! echo "$PKG_VERSION" | grep -qE '^[0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z0-9.]+)?$'; then
+            echo "::error::package.json version '$PKG_VERSION' does not match pattern MAJOR.MINOR.PATCH[-prerelease]"
+            exit 1
+          fi
+
+          git fetch --no-tags origin main
+          if ! git merge-base --is-ancestor HEAD FETCH_HEAD; then
+            echo "::error::Ref '$REF' ($(git rev-parse HEAD)) is not an ancestor of origin/main."
+            exit 1
+          fi
+
+          if [ "$EVENT_NAME" = "release" ]; then
+            TAG="$RELEASE_TAG"
+            if ! echo "$TAG" | grep -qE '^v[0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z0-9.]+)?$'; then
+              echo "::error::Release tag '$TAG' does not match pattern vMAJOR.MINOR.PATCH[-prerelease]"
+              exit 1
+            fi
+            if [ "v${PKG_VERSION}" != "$TAG" ]; then
+              echo "::error::package.json version (v${PKG_VERSION}) does not match release tag ($TAG)"
+              exit 1
+            fi
+          elif [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            if [ "$REF_TYPE" = "tag" ]; then
+              TAG="$REF_NAME"
+              if ! echo "$TAG" | grep -qE '^v[0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z0-9.]+)?$'; then
+                echo "::error::Tag '$TAG' does not match pattern vMAJOR.MINOR.PATCH[-prerelease]"
+                exit 1
+              fi
+              if [ "v${PKG_VERSION}" != "$TAG" ]; then
+                echo "::error::package.json version (v${PKG_VERSION}) does not match tag ($TAG)"
+                exit 1
+              fi
+            elif [ "$REF" != "refs/heads/main" ]; then
+              echo "::error::workflow_dispatch from a branch is only allowed on refs/heads/main (got '$REF')."
+              exit 1
+            fi
+          else
+            echo "::error::Unsupported trigger event '$EVENT_NAME'."
+            exit 1
+          fi
+
+          node <<'EOF'
+          const pkg = require("./package.json");
+          const url = `https://registry.npmjs.org/${encodeURIComponent(pkg.name)}/${encodeURIComponent(pkg.version)}`;
+
+          fetch(url)
+            .then((res) => {
+              if (res.status === 200) {
+                console.error(`::error::${pkg.name}@${pkg.version} is already published on npm.`);
+                process.exit(1);
+              }
+              if (res.status !== 404) {
+                throw new Error(`Unexpected npm registry status ${res.status} for ${url}`);
+              }
+              console.log(`Confirmed ${pkg.name}@${pkg.version} is not yet published on npm.`);
+            })
+            .catch((err) => {
+              console.error(err);
+              process.exit(1);
+            });
+          EOF
+
+          if [[ "$PKG_VERSION" == *-* ]]; then
+            echo "dist_tag=next" >> "$GITHUB_OUTPUT"
+          else
+            echo "dist_tag=latest" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22"
+          cache: pnpm
+
+      - name: Setup safe-chain (supply-chain guard)
+        uses: aptos-labs/actions/aikidosec-safe-chain@a96c7e9f20f4d58fb2f04479598680f6c5abe325 # main
+
+      - name: Allow first-party @aptos-labs/* through safe-chain age gate
+        run: echo "SAFE_CHAIN_MINIMUM_PACKAGE_AGE_EXCLUSIONS=@aptos-labs/*" >> "$GITHUB_ENV"
+
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm build
+
+      - name: Verify build output and CLI smoke test
+        run: |
+          set -euo pipefail
+          test -f dist/index.js       || { echo "Missing dist/index.js"; exit 1; }
+          test -d dist/templates      || { echo "Missing dist/templates"; exit 1; }
+          test -d dist/examples       || { echo "Missing dist/examples"; exit 1; }
+          node dist/index.js --list >/dev/null
+
+      - name: Pack tarball
+        run: |
+          set -euo pipefail
+          mkdir -p "${RUNNER_TEMP}/pack"
+          pnpm pack --pack-destination "${RUNNER_TEMP}/pack"
+          ls -la "${RUNNER_TEMP}/pack"
+
+      - name: Upload packed tarball
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: npm-pack
+          path: ${{ runner.temp }}/pack/*.tgz
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    name: Stage package on npm
+    needs: build
+    runs-on: ubuntu-latest
+    environment: npm-publish
+    permissions:
+      contents: read
+      id-token: write # Required for npm OIDC trusted publishing + provenance
+    steps:
+      - name: Download packed tarball
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: npm-pack
+          path: ./pack
+
+      # pnpm v12+ is required for `pnpm stage publish`.
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: "12.23.0"
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22"
+          registry-url: "https://registry.npmjs.org"
+
+      # OIDC trusted publishing requires a one-time Trusted Publisher config on
+      # npmjs.com (repo aptos-labs/create-aptos-dapp, workflow publish.yml,
+      # environment npm-publish) and Staged Publishing enabled on the package.
+      # No NPM_TOKEN / NODE_AUTH_TOKEN secret is used. Maintainers finalize
+      # publication with 2FA via `pnpm stage approve`.
+      - name: Stage tarball on npm (OIDC trusted publishing)
+        env:
+          DIST_TAG: ${{ needs.build.outputs.dist_tag }}
+        run: |
+          set -euo pipefail
+          node <<'EOF'
+          const fs = require("node:fs");
+          const path = require("node:path");
+          const { spawnSync } = require("node:child_process");
+
+          const packDir = path.resolve("pack");
+          const tarballs = fs.readdirSync(packDir).filter((f) => f.endsWith(".tgz"));
+          if (tarballs.length !== 1) {
+            throw new Error(`Expected exactly 1 tarball in ./pack, found ${tarballs.length}`);
+          }
+
+          const tarballPath = `./pack/${tarballs[0]}`;
+          const distTag = process.env.DIST_TAG || "latest";
+          console.log(`Staging ${tarballPath} with dist-tag=${distTag}...`);
+
+          const result = spawnSync(
+            "pnpm",
+            [
+              "stage",
+              "publish",
+              tarballPath,
+              "--provenance",
+              "--access",
+              "public",
+              "--tag",
+              distTag,
+              "--no-git-checks",
+            ],
+            { encoding: "utf8" },
+          );
+          if (result.stdout) process.stdout.write(result.stdout);
+          if (result.stderr) process.stderr.write(result.stderr);
+          if (result.error) throw result.error;
+          if (result.status !== 0) {
+            const combined = `${result.stdout || ""}\n${result.stderr || ""}`;
+            const isRegistryConflict =
+              /\bERR_PNPM_FETCH_409\b|\bEPUBLISHCONFLICT\b|\bE409\b|\bHTTP\s+409\b|\b409\s+Conflict\b|status(?:\s+code)?\s+409\b|cannot publish over (?:the )?previously (?:published|staged) versions?\b|already staged\b/i.test(
+                combined,
+              );
+            if (isRegistryConflict) {
+              console.log(`Skipping ${tarballPath}: already staged on npm.`);
+              process.exit(0);
+            }
+            throw new Error(`pnpm stage publish failed for ${tarballPath} with exit code ${result.status}`);
+          }
+          EOF
