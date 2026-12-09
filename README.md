@@ -49,30 +49,30 @@ Then follow the prompts!
 
 ### Releasing a new version
 
-Bump the version in `package.json` and update `CHANGELOG.md`.
-
-Run this to cleanup and rebuild project:
-
-```bash
-npm run build
-```
-
-Run this to preview the change and make sure it aligns with [the existing published package](https://www.npmjs.com/package/create-aptos-dapp):
+1. Bump the version in `package.json`, update `CHANGELOG.md`, and merge to `main`.
+2. To verify the build and packed tarball locally:
 
 ```bash
-npm publish --dry-run
+pnpm install --frozen-lockfile
+pnpm build
+pnpm pack --dry-run
 ```
 
-Run this to publish the new version:
+3. Trigger `.github/workflows/publish.yml` either by creating a `v<version>` GitHub Release from `main` or via `workflow_dispatch` on `main` (or a matching `v<version>` tag):
 
 ```bash
-npm publish
+gh workflow run publish.yml -R aptos-labs/create-aptos-dapp --ref main
 ```
 
-After that version is on npm, deprecate every older release so installs of `create-aptos-dapp` are steered to the current version:
+4. Approve the `npm-publish` environment gate in GitHub Actions so the workflow stages the package via npm OIDC Trusted Publishing with SLSA provenance (`pnpm stage publish --provenance --access public`).
+5. Finalize the staged release with 2FA:
+
+```bash
+pnpm stage approve
+```
+
+6. After the new version is live on npm, deprecate older releases so installs of `create-aptos-dapp` are steered to the current version:
 
 ```bash
 npm deprecate "create-aptos-dapp@<$(node -p "require('./package.json').version")" "This version is no longer supported. Please use create-aptos-dapp@latest."
 ```
-
-The Release workflow publishes the version in `package.json` and runs the same deprecation after a successful publish.
