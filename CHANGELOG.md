@@ -4,6 +4,10 @@ All notable changes to the create-aptos-dapp tool will be captured in this file.
 
 # Unreleased
 
+- Bump `@aptos-labs/ts-sdk` to `8.0.2` across the CLI, templates, and examples
+- Override transitive `@aptos-labs/ts-sdk` in Irys minting templates and migrate live examples from `@irys/sdk` to `@irys/web-upload` + `@irys/web-upload-aptos` to remove `<8.0.0` transitive installs
+- Add npm `overrides` and pnpm `peerDependencyRules` for `@thalalabs/surf` against `@aptos-labs/ts-sdk@8.0.2` and `@aptos-labs/wallet-adapter-react@10.0.1`, and clean up `@thalalabs/surf` from `package.json` when Surf is not selected
+
 # 0.5.0 (2026-12-09)
 
 - Bump `@aptos-labs/ts-sdk` to `8.0.1`, `@aptos-labs/wallet-adapter-react` to `10.0.1`, and `@aptos-labs/wallet-adapter-ant-design` to `7.0.1` across the CLI, templates, and examples
