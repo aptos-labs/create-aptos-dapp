@@ -16,7 +16,7 @@
     "fmt": "biome format --write ."
   },
   "dependencies": {
-    "@aptos-labs/ts-sdk": "8.0.1",
+    "@aptos-labs/ts-sdk": "8.0.2",
     "@aptos-labs/wallet-adapter-react": "10.0.1",
     "@irys/web-upload": "0.0.15",
     "@irys/web-upload-aptos": "0.0.15",
@@ -68,8 +68,12 @@
     "vite-plugin-notifier": "0.1.5",
     "vercel": "35.2.4"
   },
+  "overrides": {
+    "@aptos-labs/ts-sdk": "8.0.2"
+  },
   "pnpm": {
     "overrides": {
+      "@aptos-labs/ts-sdk": "8.0.2",
       "undici": "6.29.1",
       "tar": "8.1.1",
       "semver": "7.8.5",

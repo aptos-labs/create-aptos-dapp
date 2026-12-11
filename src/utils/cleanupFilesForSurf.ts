@@ -13,9 +13,10 @@ export const cleanupFilesForSurf = (selection: Selections) => {
     throw new Error("Unsupported framework");
   }
 
+  const packageJson = JSON.parse(fs.readFileSync("package.json", "utf-8"));
+
   if (selection.useSurf) {
-    const packageJson = JSON.parse(fs.readFileSync("package.json", "utf-8"));
-    packageJson.dependencies["@thalalabs/surf"] = "^1.9.6";
+    packageJson.dependencies["@thalalabs/surf"] = packageJson.dependencies["@thalalabs/surf"] ?? "1.10.0";
     packageJson.scripts["move:publish"] = "node ./scripts/move/publish && node ./scripts/move/get_abi";
     packageJson.scripts["move:upgrade"] = "node ./scripts/move/upgrade && node ./scripts/move/get_abi";
 
@@ -28,6 +29,29 @@ export const cleanupFilesForSurf = (selection: Selections) => {
     move(`${frontend_dir}/components/TransferAPTWithSurf.tsx`, `${frontend_dir}/components/TransferAPT.tsx`);
     move(`${frontend_dir}/view-functions-with-surf`, `${frontend_dir}/view-functions`);
   } else {
+    delete packageJson.dependencies?.["@thalalabs/surf"];
+    if (packageJson.overrides?.["@thalalabs/surf"]) {
+      delete packageJson.overrides["@thalalabs/surf"];
+      if (Object.keys(packageJson.overrides).length === 0) {
+        delete packageJson.overrides;
+      }
+    }
+    const allowedVersions = packageJson.pnpm?.peerDependencyRules?.allowedVersions;
+    if (allowedVersions) {
+      for (const key of Object.keys(allowedVersions)) {
+        if (key.startsWith("@thalalabs/surf>")) {
+          delete allowedVersions[key];
+        }
+      }
+      if (Object.keys(allowedVersions).length === 0) {
+        delete packageJson.pnpm.peerDependencyRules.allowedVersions;
+      }
+      if (Object.keys(packageJson.pnpm.peerDependencyRules).length === 0) {
+        delete packageJson.pnpm.peerDependencyRules;
+      }
+    }
+    fs.writeFileSync("package.json", JSON.stringify(packageJson, null, 2));
+
     remove("scripts/move/get_abi.js");
 
     remove(`${frontend_dir}/components/MessageBoardWithSurf.tsx`);
