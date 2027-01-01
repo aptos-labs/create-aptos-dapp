@@ -55,7 +55,7 @@
     "autoprefixer": "10.6.1",
     "crypto-browserify": "3.12.1",
     "dotenv": "16.6.1",
-    "js-yaml": "4.3.2",
+    "js-yaml": "4.3.3",
     "os-browserify": "0.3.0",
     "path-browserify": "1.0.1",
     "postcss": "8.5.31",
